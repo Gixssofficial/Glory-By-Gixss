@@ -81,29 +81,42 @@ from guest_generator import AccountGenerator, build_login_and_data_payloads
 
 # ==================== CONFIGURATION ====================
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.abspath(os.environ.get("DATA_DIR") or CURRENT_DIR)
+os.makedirs(DATA_DIR, exist_ok=True)
 WEB_HOST = "0.0.0.0"
 from config import WEB_PORT as CONFIG_WEB_PORT, ADMIN_PASSWORD, AUTO_JOIN_CLAN_ID
 
-# Pterodactyl assigns the server port through SERVER_PORT. PORT is supported
-# as a fallback for other hosting panels; config.py remains the local fallback.
+# Railway injects PORT. SERVER_PORT remains supported for legacy panel deployments.
 try:
-    WEB_PORT = int(os.environ.get("SERVER_PORT") or os.environ.get("PORT") or CONFIG_WEB_PORT)
+    WEB_PORT = int(os.environ.get("PORT") or os.environ.get("SERVER_PORT") or CONFIG_WEB_PORT)
 except (TypeError, ValueError):
     WEB_PORT = int(CONFIG_WEB_PORT)
 
-ACCOUNTS_FILE = os.path.join(CURRENT_DIR, "accounts.json")
-TOKEN_CACHE_FILE = os.path.join(CURRENT_DIR, "token_cache.json")
-DEVICES_FILE = os.path.join(CURRENT_DIR, "devices.json")
-GLORY_FILE = os.path.join(CURRENT_DIR, "glory.json")
-CLAN_HISTORY_FILE = os.path.join(CURRENT_DIR, "clan_history.json")
-USERS_FILE = os.path.join(CURRENT_DIR, "users.json")
-COUPONS_FILE = os.path.join(CURRENT_DIR, "coupons.json")
-NOTICES_FILE = os.path.join(CURRENT_DIR, "notices.json")
-TEAMS_DIR = os.path.join(CURRENT_DIR, "teams")
+ACCOUNTS_FILE = os.path.join(DATA_DIR, "accounts.json")
+TOKEN_CACHE_FILE = os.path.join(DATA_DIR, "token_cache.json")
+DEVICES_FILE = os.path.join(DATA_DIR, "devices.json")
+GLORY_FILE = os.path.join(DATA_DIR, "glory.json")
+CLAN_HISTORY_FILE = os.path.join(DATA_DIR, "clan_history.json")
+USERS_FILE = os.path.join(DATA_DIR, "users.json")
+COUPONS_FILE = os.path.join(DATA_DIR, "coupons.json")
+NOTICES_FILE = os.path.join(DATA_DIR, "notices.json")
+TEAMS_DIR = os.path.join(DATA_DIR, "teams")
 TEMPLATES_DIR = os.path.join(CURRENT_DIR, "templates")
 ASSETS_DIR = os.path.join(CURRENT_DIR, "assets")
 
 os.makedirs(TEAMS_DIR, exist_ok=True)
+# Seed bundled team configurations into persistent storage on first startup.
+_BUNDLED_TEAMS_DIR = os.path.join(CURRENT_DIR, "teams")
+if os.path.isdir(_BUNDLED_TEAMS_DIR):
+    for _team_name in os.listdir(_BUNDLED_TEAMS_DIR):
+        _src = os.path.join(_BUNDLED_TEAMS_DIR, _team_name)
+        _dst = os.path.join(TEAMS_DIR, _team_name)
+        if os.path.isfile(_src) and not os.path.exists(_dst):
+            try:
+                import shutil
+                shutil.copy2(_src, _dst)
+            except OSError as _copy_error:
+                print(f"[WARN] Could not seed team file {_team_name}: {_copy_error}")
 os.makedirs(TEMPLATES_DIR, exist_ok=True)
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
@@ -4024,7 +4037,7 @@ async def main():
     await site.start()
 
     print_success(f"GIXSS BR Rank Glory Web Server Online (Credit: GIXSS) -> 0.0.0.0:{WEB_PORT}")
-    print_info(f"Pterodactyl Network Address : Use the Allocation address shown in Panel, port {WEB_PORT}")
+    print_info(f"Listening on 0.0.0.0:{WEB_PORT} (Railway PORT environment variable)")
     print_info(f"User Portal      : http://localhost:{WEB_PORT}/")
     print_info(f"Guild Dashboard  : http://localhost:{WEB_PORT}/dashboard")
     print_info(f"Live Console     : http://localhost:{WEB_PORT}/index")

@@ -36,7 +36,9 @@ except Exception:
 
 # ==================== CONFIG ====================
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-ACCOUNTS_FILE = os.path.join(CURRENT_DIR, "accounts.json")
+DATA_DIR = os.path.abspath(os.environ.get("DATA_DIR") or CURRENT_DIR)
+os.makedirs(DATA_DIR, exist_ok=True)
+ACCOUNTS_FILE = os.path.join(DATA_DIR, "accounts.json")
 
 
 class Config:
@@ -233,7 +235,7 @@ def create_proto(fields: Dict[Any, Any]) -> bytes:
     return bytes(buf)
 
 _FIELD_102_BYTES = create_proto({8: 3602980918476556118})
-DEVICES_FILE = os.path.join(CURRENT_DIR, "devices.json")
+DEVICES_FILE = os.path.join(DATA_DIR, "devices.json")
 _FILE_LOCK = threading.Lock()
 
 def _save_device_entry(uid_key: str, device_id: str, client_ip: str, dev_tuple: Optional[Tuple[str, str, str, str]] = None) -> None:
