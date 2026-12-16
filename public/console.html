@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GIXSS GLORY — Live Console</title>
+<meta name="theme-color" content="#050609">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/assets/guild-emblem.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+<style>
+:root{
+  color-scheme:dark;
+  --ink-0:#050609;--ink-1:#0a0c10;--ink-2:#11141a;--ink-3:#171b22;--ink-4:#1e232c;
+  --gold:#d4b46e;--gold-hi:#edd294;--gold-dk:#a8894a;--gold-glow:rgba(212,180,110,.35);
+  --text:#e8e3d4;--text-2:#b8b2a2;--text-3:#8a8474;--text-4:#5a5550;
+  --ok:#6ee7a8;--warn:#e6b865;--bad:#f08778;--info:#7ea8f0;
+  --line:rgba(237,230,211,.075);--line-2:rgba(237,230,211,.14);--line-3:rgba(237,230,211,.24);--line-gold:rgba(212,180,110,.28);
+  --r-s:8px;--r-m:12px;--r-l:16px;--r-xl:22px;
+  --ease-out:cubic-bezier(.16,1,.3,1);--ease-spring:cubic-bezier(.34,1.56,.64,1);--ease-smooth:cubic-bezier(.4,0,.2,1);
+  --shadow-md:0 8px 24px rgba(0,0,0,.28);--shadow-lg:0 18px 48px rgba(0,0,0,.36);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Manrope',system-ui,sans-serif;
+  font-feature-settings:'cv11','ss01';color:var(--text);background:var(--ink-0);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(circle at 12% 18%,rgba(212,180,110,.11),transparent 42%),
+    radial-gradient(circle at 88% 26%,rgba(126,168,240,.075),transparent 45%),
+    radial-gradient(circle at 50% 92%,rgba(110,231,168,.055),transparent 42%);
+  animation:mesh-drift 42s ease-in-out infinite alternate;
+  will-change:transform;
+}
+@keyframes mesh-drift{
+  0%{transform:translate(0,0) scale(1)}
+  50%{transform:translate(-2%,1.5%) scale(1.06)}
+  100%{transform:translate(1%,-1%) scale(1.02)}
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(237,230,211,.018) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(237,230,211,.018) 1px,transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse 70% 55% at 50% 30%,black,transparent 78%);
+  -webkit-mask-image:radial-gradient(ellipse 70% 55% at 50% 30%,black,transparent 78%);
+}
+
+/* ---- Layout ---- */
+.wrap{
+  position:relative;z-index:1;height:100vh;display:flex;flex-direction:column;
+  padding:16px;gap:12px;max-width:1600px;margin:0 auto;
+}
+
+/* ---- Top bar ---- */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 16px;border-radius:18px;flex-shrink:0;
+  background:linear-gradient(160deg,rgba(23,27,34,.9),rgba(10,12,16,.95));
+  border:1px solid var(--line-2);
+  box-shadow:var(--shadow-md),inset 0 1px 0 rgba(237,230,211,.05);
+  -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%);
+}
+.tb-left{display:flex;align-items:center;gap:12px;min-width:0}
+.tb-ic{
+  width:40px;height:40px;border-radius:12px;flex-shrink:0;
+  background:linear-gradient(140deg,#1a1a13,#080807);
+  border:1px solid var(--line-gold);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+  box-shadow:0 0 18px rgba(212,180,110,.16),inset 0 1px 0 rgba(237,230,211,.1);
+}
+.tb-ic img{display:block;width:100%;height:100%;object-fit:contain}
+.tb-name{font-family:'Orbitron',sans-serif;font-size:14px;font-weight:900;letter-spacing:1.5px;color:var(--gold-hi);white-space:nowrap}
+.tb-sub{font-size:9px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:var(--text-3);margin-top:2px}
+.tb-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.status-pill{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;
+  background:rgba(110,231,168,.08);border:1px solid rgba(110,231,168,.28);
+  font-size:9.5px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--ok);white-space:nowrap;
+}
+.status-pill .dot{
+  width:6px;height:6px;border-radius:50%;background:var(--ok);
+  box-shadow:0 0 0 0 rgba(110,231,168,.7);animation:pulse-dot 2s ease-out infinite;
+}
+@keyframes pulse-dot{
+  0%{box-shadow:0 0 0 0 rgba(110,231,168,.7)}
+  70%{box-shadow:0 0 0 10px rgba(110,231,168,0)}
+  100%{box-shadow:0 0 0 0 rgba(110,231,168,0)}
+}
+.back-btn{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:10px;
+  background:rgba(237,230,211,.055);border:1px solid var(--line-2);color:var(--text);
+  font-size:11px;font-weight:750;letter-spacing:.3px;text-decoration:none;cursor:pointer;
+  transition:transform 180ms var(--ease-spring),background 180ms var(--ease-smooth),border-color 180ms var(--ease-smooth),color 180ms var(--ease-smooth);
+}
+.back-btn:hover{background:rgba(237,230,211,.1);border-color:var(--line-3);color:var(--gold-hi);transform:translateY(-1px)}
+
+/* ---- Terminal window ---- */
+.term-window{
+  flex:1;display:flex;flex-direction:column;min-height:0;
+  border-radius:18px;overflow:hidden;
+  background:#06080b;border:1px solid var(--line-2);
+  box-shadow:var(--shadow-lg),inset 0 1px 0 rgba(237,230,211,.05);
+}
+.term-titlebar{
+  display:flex;align-items:center;gap:10px;padding:11px 16px;flex-shrink:0;
+  background:linear-gradient(180deg,#171b22,#0d1015);border-bottom:1px solid var(--line);
+}
+.term-dots{display:flex;gap:6px;flex-shrink:0}
+.term-dot{width:11px;height:11px;border-radius:50%}
+.term-dot.red{background:#f08778}
+.term-dot.yellow{background:#e6b865}
+.term-dot.green{background:#6ee7a8}
+.term-title{
+  font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-3);letter-spacing:.3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;
+}
+.term-live-badge{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(110,231,168,.1);border:1px solid rgba(110,231,168,.3);
+  font-size:9px;font-weight:800;letter-spacing:1px;color:var(--ok);flex-shrink:0;
+}
+.term-live-dot{
+  width:6px;height:6px;border-radius:50%;background:var(--ok);
+  box-shadow:0 0 0 0 rgba(110,231,168,.7);animation:pulse-dot 2s ease-out infinite;
+}
+
+.term-toolbar{
+  display:flex;align-items:center;gap:8px;padding:10px 16px;flex-shrink:0;
+  background:#0d1015;border-bottom:1px solid var(--line);flex-wrap:wrap;
+}
+.term-search{
+  flex:1;min-width:160px;height:32px;padding:0 12px;border:1px solid var(--line-2);border-radius:8px;
+  background:rgba(3,4,6,.7);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:11px;outline:none;
+  transition:border-color 180ms var(--ease-smooth),box-shadow 180ms var(--ease-smooth);
+}
+.term-search::placeholder{color:var(--text-4)}
+.term-search:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,180,110,.1)}
+
+.term-chip{
+  display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:8px;
+  background:rgba(237,230,211,.055);border:1px solid var(--line-2);color:var(--text-2);
+  font-size:10.5px;font-weight:750;font-family:'JetBrains Mono',monospace;cursor:pointer;
+  transition:transform 180ms var(--ease-spring),background 180ms var(--ease-smooth),border-color 180ms var(--ease-smooth),color 180ms var(--ease-smooth);
+  will-change:transform;
+}
+.term-chip:hover{background:rgba(237,230,211,.1);border-color:var(--line-3);color:var(--gold-hi);transform:translateY(-1px)}
+.term-chip.active{background:linear-gradient(135deg,var(--gold),var(--gold-dk));color:#0a0806;border-color:transparent}
+.term-chip i{font-size:10px}
+.term-chip .term-count{
+  display:inline-block;padding:1px 6px;border-radius:5px;background:rgba(0,0,0,.35);
+  font-size:9px;font-weight:800;min-width:18px;text-align:center;
+}
+.term-chip.active .term-count{background:rgba(0,0,0,.28);color:#0a0806}
+
+.term-body{
+  flex:1;overflow-y:auto;padding:8px 0;background:#06080b;min-height:0;
+  font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.65;
+  scrollbar-width:thin;scrollbar-color:#34322a transparent;
+}
+.term-body::-webkit-scrollbar{width:10px}
+.term-body::-webkit-scrollbar-track{background:transparent}
+.term-body::-webkit-scrollbar-thumb{background:#34322a;border-radius:20px;border:2px solid transparent;background-clip:padding-box}
+.term-body::-webkit-scrollbar-thumb:hover{background:#48453a;background-clip:padding-box;border:2px solid transparent}
+
+.term-line{display:flex;gap:10px;padding:1px 16px;cursor:pointer;transition:background 100ms;align-items:flex-start}
+.term-line:hover{background:rgba(237,230,211,.045)}
+.term-line-num{color:var(--text-4);flex-shrink:0;min-width:36px;text-align:right;user-select:none;font-size:10px}
+.term-line-time{color:var(--text-3);flex-shrink:0;font-size:10.5px}
+.term-line-level{flex-shrink:0;font-weight:800;font-size:10px;letter-spacing:.5px;min-width:44px}
+.term-line-level.info{color:var(--info)}
+.term-line-level.success,.term-line-level.ok{color:var(--ok)}
+.term-line-level.warning{color:var(--warn)}
+.term-line-level.error{color:var(--bad)}
+.term-line-msg{flex:1;color:var(--text);word-break:break-word;overflow-wrap:anywhere}
+.term-line.error .term-line-msg{color:var(--bad)}
+.term-line.warning .term-line-msg{color:var(--warn)}
+.term-line.success .term-line-msg,.term-line.ok .term-line-msg{color:var(--ok)}
+.term-line mark{background:rgba(212,180,110,.42);color:var(--gold-hi);padding:0 2px;border-radius:3px}
+
+.term-empty{text-align:center;padding:52px 16px;color:var(--text-3);font-size:11px}
+.term-empty i{display:block;font-size:32px;color:var(--text-4);margin-bottom:14px;opacity:.6;animation:empty-pulse 2.6s ease-in-out infinite}
+@keyframes empty-pulse{0%,100%{opacity:.6}50%{opacity:.3}}
+.term-cursor{
+  display:inline-block;width:7px;height:13px;background:var(--gold);
+  animation:term-blink 1s step-end infinite;vertical-align:middle;margin-left:3px;border-radius:1px;
+}
+@keyframes term-blink{0%,50%{opacity:1}51%,100%{opacity:0}}
+
+.term-footer{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;flex-shrink:0;
+  background:#0d1015;border-top:1px solid var(--line);flex-wrap:wrap;
+  font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--text-3);
+}
+.term-footer-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+/* ---- Toast ---- */
+.toast-wrap{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{
+  padding:11px 15px;border-radius:12px;background:var(--ink-2);border:1px solid var(--line-2);
+  color:var(--text);font-size:12px;font-weight:700;min-width:180px;max-width:min(360px,calc(100vw - 28px));
+  box-shadow:var(--shadow-lg);pointer-events:auto;animation:toast-in 380ms var(--ease-spring) both;
+}
+.toast.success{border-color:rgba(110,231,168,.45);color:var(--ok)}
+.toast.error{border-color:rgba(240,135,120,.5);color:var(--bad)}
+.toast.info{border-color:var(--line-gold);color:var(--gold-hi)}
+@keyframes toast-in{from{opacity:0;transform:translateX(40px) scale(.94)}to{opacity:1;transform:translateX(0) scale(1)}}
+
+/* ---- Mobile ---- */
+@media (max-width:760px){
+  .wrap{padding:10px;gap:8px}
+  .topbar{padding:10px 12px;border-radius:14px}
+  .tb-ic{width:34px;height:34px;border-radius:10px}
+  .tb-name{font-size:12px;letter-spacing:1px}
+  .tb-sub{font-size:8px}
+  .status-pill{font-size:8.5px;padding:5px 9px}
+  .back-btn{padding:7px 10px;font-size:10px}
+  .term-toolbar{padding:8px 10px;gap:6px}
+  .term-search{font-size:16px;height:36px}
+  .term-chip{font-size:9.5px;padding:0 8px;height:28px}
+  .term-chip .term-count{font-size:8px;min-width:16px;padding:1px 4px}
+  .term-body{font-size:10px}
+  .term-line{padding:1px 10px;gap:6px}
+  .term-line-num{min-width:22px;font-size:9px}
+  .term-line-level{min-width:34px;font-size:9px}
+  .term-line-time{font-size:9px}
+  .term-titlebar,.term-footer{padding-left:12px;padding-right:12px}
+  .term-title{font-size:10px}
+  .term-footer{flex-direction:column;align-items:stretch;gap:8px}
+  .term-footer-actions{justify-content:flex-end}
+  body::before,body::after{animation:none;display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="tb-ic"><img src="/assets/guild-emblem.png?v=2" alt=""></div>
+      <div>
+        <div class="tb-name">LIVE CONSOLE</div>
+        <div class="tb-sub">GIXSS Control Room · Terminal</div>
+      </div>
+    </div>
+    <div class="tb-right">
+      <div class="status-pill"><span class="dot"></span><span id="conn-status">Connecting…</span></div>
+      <a class="back-btn" href="/admin"><i class="fa-solid fa-arrow-left"></i> Admin</a>
+    </div>
+  </div>
+
+  <div class="term-window">
+    <div class="term-titlebar">
+      <div class="term-dots">
+        <div class="term-dot red"></div>
+        <div class="term-dot yellow"></div>
+        <div class="term-dot green"></div>
+      </div>
+      <div class="term-title">gixss@control:~$ tail -f logs</div>
+      <span class="term-live-badge"><span class="term-live-dot"></span>LIVE</span>
+    </div>
+
+    <div class="term-toolbar">
+      <input class="term-search" id="term-search" type="text" placeholder="Search logs…" autocomplete="off">
+      <button class="term-chip active" type="button" data-tf="all" onclick="termSetFilter('all',this)">
+        <i class="fa-solid fa-list"></i>All <span class="term-count" id="term-cnt-all">0</span>
+      </button>
+      <button class="term-chip" type="button" data-tf="info" onclick="termSetFilter('info',this)">
+        <i class="fa-solid fa-circle-info"></i>Info <span class="term-count" id="term-cnt-info">0</span>
+      </button>
+      <button class="term-chip" type="button" data-tf="success" onclick="termSetFilter('success',this)">
+        <i class="fa-solid fa-check"></i>OK <span class="term-count" id="term-cnt-success">0</span>
+      </button>
+      <button class="term-chip" type="button" data-tf="warning" onclick="termSetFilter('warning',this)">
+        <i class="fa-solid fa-triangle-exclamation"></i>Warn <span class="term-count" id="term-cnt-warning">0</span>
+      </button>
+      <button class="term-chip" type="button" data-tf="error" onclick="termSetFilter('error',this)">
+        <i class="fa-solid fa-circle-xmark"></i>Err <span class="term-count" id="term-cnt-error">0</span>
+      </button>
+    </div>
+
+    <div class="term-body" id="logs-box">
+      <div class="term-empty"><i class="fa-solid fa-terminal"></i>Waiting for logs…</div>
+    </div>
+
+    <div class="term-footer">
+      <span id="term-footer-info">Ready</span>
+      <div class="term-footer-actions">
+        <button class="term-chip active" type="button" onclick="termTailToggle()" id="term-tail-btn">
+          <i class="fa-solid fa-arrow-down"></i> Tail ON
+        </button>
+        <button class="term-chip" type="button" onclick="termExport()">
+          <i class="fa-solid fa-download"></i> Export
+        </button>
+        <button class="term-chip" type="button" onclick="termClear()">
+          <i class="fa-solid fa-broom"></i> Clear
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+/* ---- Fetch wrapper: attach admin token ---- */
+(function () {
+  const _origFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    const url = typeof input === "string" ? input : (input && input.url ? input.url : "");
+    if (url.startsWith("/api/")) {
+      const opts = Object.assign({ credentials: "same-origin" }, init || {});
+      const hdrs = new Headers(opts.headers || {});
+      try {
+        const tok = localStorage.getItem("GIXSS_admin_token") || localStorage.getItem("GIXSS_session_token") || "";
+        if (tok && !hdrs.has("X-Session-Token")) hdrs.set("X-Session-Token", tok);
+      } catch (_) {}
+      opts.headers = hdrs;
+      return _origFetch(input, opts);
+    }
+    return _origFetch(input, init);
+  };
+})();
+
+/* ---- Helpers ---- */
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function toast(msg, type) {
+  type = type || "info";
+  const wrap = document.getElementById("toast-wrap");
+  const t = document.createElement("div");
+  t.className = "toast " + type;
+  t.innerText = String(msg || "");
+  wrap.appendChild(t);
+  setTimeout(() => {
+    t.style.transition = "opacity 280ms ease, transform 280ms ease";
+    t.style.opacity = "0";
+    t.style.transform = "translateX(30px)";
+    setTimeout(() => t.remove(), 300);
+  }, 3200);
+}
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); } catch (_) {}
+  document.body.removeChild(ta);
+}
+
+/* ---- State ---- */
+let _termLogs = [];
+let _termFilter = "all";
+let _termSearch = "";
+let _termTail = true;
+let _pollTimer = null;
+let _isAuthed = false;
+
+/* ---- Auth check ---- */
+async function checkAuth() {
+  const cs = document.getElementById("conn-status");
+  try {
+    const r = await fetch("/api/auth/me");
+    const d = await r.json();
+    if (d.ok && d.is_admin) {
+      _isAuthed = true;
+      cs.textContent = "Online";
+      startPolling();
+      return true;
+    }
+  } catch (_) {}
+  _isAuthed = false;
+  cs.textContent = "Auth required";
+  document.getElementById("logs-box").innerHTML =
+    '<div class="term-empty"><i class="fa-solid fa-lock"></i>Admin session required — open <a href="/admin" style="color:var(--gold);text-decoration:underline">/admin</a> and sign in first.</div>';
+  return false;
+}
+
+/* ---- Polling ---- */
+function startPolling() {
+  loadLogs();
+  if (_pollTimer) clearInterval(_pollTimer);
+  _pollTimer = setInterval(() => {
+    if (document.visibilityState !== "visible") return;
+    loadLogs();
+  }, 3000);
+}
+
+async function loadLogs() {
+  try {
+    const r = await fetch("/api/admin/logs");
+    const d = await r.json();
+    if (!d.ok) {
+      const cs = document.getElementById("conn-status");
+      if (cs) cs.textContent = "Error";
+      return;
+    }
+    _termLogs = d.logs || [];
+    termRender();
+    const cs = document.getElementById("conn-status");
+    if (cs) cs.textContent = "Online";
+  } catch (e) {
+    const cs = document.getElementById("conn-status");
+    if (cs) cs.textContent = "Offline";
+  }
+}
+
+/* ---- Render ---- */
+function _termHighlight(text, q) {
+  if (!q) return esc(text);
+  const re = new RegExp("(" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
+  const parts = String(text).split(re);
+  return parts.map((part, i) => i % 2 === 1 ? "<mark>" + esc(part) + "</mark>" : esc(part)).join("");
+}
+
+function termRender() {
+  const box = document.getElementById("logs-box");
+  if (!box) return;
+  const q = _termSearch.toLowerCase();
+
+  const filtered = _termLogs.filter((x) => {
+    const lvl = String(x.level || "info").toLowerCase();
+    const norm = lvl === "ok" ? "success" : lvl;
+    if (_termFilter !== "all" && norm !== _termFilter) return false;
+    if (q) {
+      const hay = (String(x.message || "") + " " + lvl).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const counts = { all: _termLogs.length, info: 0, success: 0, warning: 0, error: 0 };
+  for (const x of _termLogs) {
+    const lvl = String(x.level || "info").toLowerCase();
+    const norm = lvl === "ok" ? "success" : lvl;
+    if (counts[norm] !== undefined) counts[norm]++;
+  }
+  const setC = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setC("term-cnt-all", counts.all);
+  setC("term-cnt-info", counts.info);
+  setC("term-cnt-success", counts.success);
+  setC("term-cnt-warning", counts.warning);
+  setC("term-cnt-error", counts.error);
+
+  if (!filtered.length) {
+    box.innerHTML = '<div class="term-empty"><i class="fa-solid fa-terminal"></i>' +
+      (_termLogs.length ? "No logs match current filter" : "Waiting for logs…") + '</div>';
+    const fi = document.getElementById("term-footer-info");
+    if (fi) fi.textContent = "0 lines";
+    return;
+  }
+
+  const display = filtered.slice(-300);
+  const html = display.map((x) => {
+    const lvl = String(x.level || "info").toLowerCase();
+    const norm = lvl === "ok" ? "success" : lvl;
+    const idx = _termLogs.indexOf(x) + 1;
+    return '<div class="term-line ' + esc(norm) + '">' +
+      '<span class="term-line-num">' + String(idx).padStart(4, " ") + '</span>' +
+      '<span class="term-line-time">' + esc(x.time || "") + '</span>' +
+      '<span class="term-line-level ' + esc(norm) + '">' + esc(norm.toUpperCase()) + '</span>' +
+      '<span class="term-line-msg">' + _termHighlight(String(x.message || ""), q) + '</span>' +
+    '</div>';
+  }).join("");
+
+  const cursor = '<div class="term-line" style="cursor:default">' +
+    '<span class="term-line-num"></span>' +
+    '<span class="term-line-time"></span>' +
+    '<span class="term-line-level info">$</span>' +
+    '<span class="term-line-msg" style="color:var(--gold)">_<span class="term-cursor"></span></span>' +
+  '</div>';
+
+  box.innerHTML = html + cursor;
+  if (_termTail) box.scrollTop = box.scrollHeight;
+
+  const fi = document.getElementById("term-footer-info");
+  if (fi) {
+    const shown = display.length < filtered.length ? " (last " + display.length + " shown)" : "";
+    fi.textContent = filtered.length + " line" + (filtered.length === 1 ? "" : "s") + shown;
+  }
+}
+
+/* ---- Filters ---- */
+function termSetFilter(mode, btn) {
+  _termFilter = mode || "all";
+  document.querySelectorAll("[data-tf]").forEach((b) => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  termRender();
+}
+
+function termTailToggle() {
+  _termTail = !_termTail;
+  const btn = document.getElementById("term-tail-btn");
+  if (btn) {
+    btn.classList.toggle("active", _termTail);
+    btn.innerHTML = _termTail
+      ? '<i class="fa-solid fa-arrow-down"></i> Tail ON'
+      : '<i class="fa-solid fa-arrow-up"></i> Tail OFF';
+  }
+  if (_termTail) {
+    const box = document.getElementById("logs-box");
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+}
+
+/* ---- Export ---- */
+function termExport() {
+  if (!_termLogs.length) { toast("No logs to export", "info"); return; }
+  const lines = _termLogs.map((x) => {
+    const lvl = String(x.level || "info").toUpperCase().padEnd(8);
+    return "[" + (x.time || "") + "] [" + lvl + "] " + (x.message || "");
+  }).join("\n");
+  const blob = new Blob([lines], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "gixss-logs-" + new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19) + ".log";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast("Exported " + _termLogs.length + " logs", "success");
+}
+
+/* ---- Clear ---- */
+async function termClear() {
+  if (!confirm("Clear all logs from server memory?")) return;
+  try {
+    const r = await fetch("/api/admin/bulk", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "clear_logs" }),
+    });
+    const d = await r.json();
+    if (d.ok) {
+      _termLogs = [];
+      termRender();
+      toast("Logs cleared", "success");
+    } else {
+      toast(d.error || "Failed", "error");
+    }
+  } catch (e) { toast("Network error", "error"); }
+}
+
+/* ---- Listeners ---- */
+(function () {
+  const input = document.getElementById("term-search");
+  if (input) {
+    input.addEventListener("input", (e) => {
+      _termSearch = e.target.value || "";
+      termRender();
+    });
+  }
+  const box = document.getElementById("logs-box");
+  if (box) {
+    box.addEventListener("click", (e) => {
+      const line = e.target.closest(".term-line");
+      if (!line) return;
+      if (line.querySelector(".term-cursor")) return;
+      const text = line.textContent.replace(/\s+/g, " ").trim();
+      if (!text) return;
+      copyText(text);
+      toast("Line copied", "success");
+    });
+  }
+})();
+
+/* ---- Boot ---- */
+checkAuth();
+</script>
+</body>
+</html>
