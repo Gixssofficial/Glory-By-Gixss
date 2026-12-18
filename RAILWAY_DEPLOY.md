@@ -22,3 +22,22 @@
 - Persistent JSON storage is configured through `DATA_DIR`. The recommended Railway volume mount is `/app/data`. Without a volume, data may be lost when the container is replaced.
 - Bundled team JSON files are copied into the persistent `teams` directory on first startup if they are not already present.
 - The archive is prepared for Railway but is not deployed to your Railway account and a live deployment cannot be verified from here.
+
+## Fixes applied in this build
+- `app.py` was truncated mid-file (stopped inside `api_teams()`). The tail was reconstructed:
+  helper functions, all `/api/admin/*` endpoints, squad/clan/notice/user routes, `build_web_app()`,
+  the `main()` entry point and `web.run_app()`.
+- `br_engine.py`: added the missing `decode_protobuf_dict()` / `decode_protobuf_2()` helpers.
+- `decode_protobuf_2()` now reads the field number from `.field` (protobuf-decoder 0.4.0 API)
+  with a `.id` fallback, so major-login no longer fails silently.
+- `StartMatch` message is `StartMatch_pb2.StartUDPMatch` (previously a non-existent class name).
+- `reqClan_pb2.py` / `infoClan_pb2.py`: the protobuf runtime-version check is now wrapped in
+  `try/except`. `reqClan_pb2` was generated with protobuf 6.30.0 and raised `VersionError`
+  on import under a 7.x runtime — the app died before it could start.
+- `NARUTO.py` / `NARUTO_XT.py` pointed at non-existent `JXEFF_pb2` / `JXETeam_pb2`;
+  they now alias `NARUTOFF_pb2` / `NARUTOTeam_pb2`.
+- `requirements.txt`: pinned `protobuf>=7.35.1,<8`, `protobuf-decoder==0.4.0` and bounded the
+  other packages so a fresh Railway build resolves a working set.
+- `config.py`: default port is `8080` (matches `EXPOSE`), Railway's injected `PORT` still wins.
+- `railway.json`: added `healthcheckPath: /health` and a 120s healthcheck timeout.
+- Added `.dockerignore` to keep the image small.
