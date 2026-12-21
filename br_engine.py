@@ -1536,7 +1536,7 @@ async def build_majorlogin_payload(open_id, access_token, platform, client_versi
 async def gl_major_login(payload, login_url, release_version):
     url = f"{login_url.rstrip('/')}/MajorLogin"
     _login_base = str(login_url or 'https://loginbp.ppmainecoonghj.com').rstrip('/')
-    _login_host = _login_base.replace('https:// '', '').replace('http:// '', '').split('/')[0] or 'loginbp.ppmainecoonghj.com'
+    _login_host = _login_base.replace('https://','').replace('http://','').split('/')[0] or 'loginbp.ppmainecoonghj.com'
     req_headers = {'Host': _login_host, 'Accept': '*/*', 'Accept-Encoding': 'deflate, gzip', 'Authorization': 'Bearer ', 'Content-Type': 'application/x-www-form-urlencoded', 'ReleaseVersion': f'{release_version}', 'User-Agent': 'UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)', 'X-GA': 'v1 1', 'X-GA-SV': str(int(time.time())), 'X-Unity-Version': '2018.4.12f1'}
     try:
         import aiohttp, ssl
@@ -1644,7 +1644,7 @@ async def send_majorlogin(data, release_version, server_url):
         hdrs = headers.copy()
         hdrs['ReleaseVersion'] = str(release_version)
         hdrs['X-GA-SV'] = str(int(time.time()))
-        hdrs['Host'] = _base.replace('https:// '', '').replace('http:// '', '').split('/')[0] or 'loginbp.ppmainecoonghj.com'
+        hdrs['Host'] = _base.replace('https://','').replace('http://','').split('/')[0] or 'loginbp.ppmainecoonghj.com'
         r = await client.post(url, headers=hdrs, data=data)
         if r.status_code != 200:
             print_error(f'[MAJORLOGIN] HTTP {r.status_code}')

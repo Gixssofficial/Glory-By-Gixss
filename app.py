@@ -1658,7 +1658,7 @@ async def get_payload(access_token: str, open_id: str, platform: Any, version: s
 async def gl_major_login(payload: bytes, login_url: str, release_version: str) -> Optional[Any]:
     _login_base = str(login_url or "https://loginbp.ppmainecoonghj.com").rstrip("/")
     url = f"{_login_base}/MajorLogin"
-    _login_host = _login_base.replace("https:// "", "").replace("http:// "", "").split("/")[0] or "loginbp.ppmainecoonghj.com"
+    _login_host = _login_base.replace("https://","").replace("http://","").split("/")[0] or "loginbp.ppmainecoonghj.com"
     hdrs = {
         "Host": _login_host,
         "Accept": "*/*",
