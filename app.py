@@ -1578,9 +1578,25 @@ async def _get_version_config_cached() -> Tuple[str, str, str]:
         return _VER_CACHE
     try:
         cli = _get_app_http_client()
+        _app_ver = "2.135.1" if region == "IND" else "1.135.4"
+        try:
+            _ps = await cli.get(
+                "https://play.google.com/store/apps/details?id=com.dts.freefireth&hl=en&gl=US",
+                headers={"User-Agent": "Mozilla/5.0"}, timeout=5
+            )
+            if _ps.status_code == 200:
+                import re as _re
+                _m = _re.findall(r'\[\[\["(\d+\.\d+\.\d+)"\]\]', _ps.text)
+                if _m:
+                    _best = max(_m, key=lambda v: tuple(int(x) for x in v.split(".")))
+                    if tuple(int(x) for x in _best.split(".")) >= (1, 135, 1):
+                        _app_ver = _best
+        except Exception:
+            pass
+        _lang = "hi" if region == "IND" else "bn"
         r = await cli.get(
             "https://version.ggwhitehawk.com/live/ver.php"
-            "?version=1.135.4&lang=hi&device=android&channel=android"
+            f"?version={_app_ver}&lang={_lang}&device=android&channel=android"
             "&appstore=googleplay&region=BD&whitelist_version=1.3.0&whitelist_sp_version=1.0.0"
         )
         if r.status_code == 200:
@@ -1640,9 +1656,11 @@ async def get_payload(access_token: str, open_id: str, platform: Any, version: s
 
 
 async def gl_major_login(payload: bytes, login_url: str, release_version: str) -> Optional[Any]:
-    url = f"{login_url.rstrip('/')}/MajorLogin"
+    _login_base = str(login_url or "https://loginbp.ppmainecoonghj.com").rstrip("/")
+    url = f"{_login_base}/MajorLogin"
+    _login_host = _login_base.replace("https:// "", "").replace("http:// "", "").split("/")[0] or "loginbp.ppmainecoonghj.com"
     hdrs = {
-        "Host": "loginbp.ppmainecoonghj.com",
+        "Host": _login_host,
         "Accept": "*/*",
         "Accept-Encoding": "deflate, gzip",
         "Authorization": "Bearer ",
@@ -1860,6 +1878,8 @@ async def process_account_uid_pass(uid: str, password: str, region_override: Opt
             jwt_token = _gd(res_json, 8)
             region_res = _gd(res_json, 2) or region
             server_url_raw = _normalize_server_url(_gd(res_json, 10), region_res)
+            if str(region_res).upper() == "IND" and ("client.ind.freefiremobile.com" in str(server_url_raw) or "ppmainecoonghj.com" in str(server_url_raw)):
+                server_url_raw = "https://clientbp.freefireind.in"
             account_id = _gd(res_json, 1)
             server_time = _gd(res_json, 21)
             aes_ak = res_json.get("__AES_AK__") or AES_KEY

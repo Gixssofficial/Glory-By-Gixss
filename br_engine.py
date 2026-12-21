@@ -1108,7 +1108,7 @@ async def version_config(region='ID'):
                 return res
         except Exception as e:
             print_error(f'[VERCONFIG] {e}')
-        fallback = ('OB55', '1.132.21', 'https://loginbp.ppmainecoonghj.com/', 'https://ffmconnect.ppmainecoonghj.com', app_version or '1.132.21')
+        fallback = ('OB56', '1.135.4', 'https://loginbp.ppmainecoonghj.com/', 'https://ffmconnect.ppmainecoonghj.com', app_version or '1.135.4')
         _VER_CACHE[reg] = (fallback, time.time())
         return fallback
 
@@ -1535,7 +1535,9 @@ async def build_majorlogin_payload(open_id, access_token, platform, client_versi
 
 async def gl_major_login(payload, login_url, release_version):
     url = f"{login_url.rstrip('/')}/MajorLogin"
-    req_headers = {'Host': 'loginbp.ppmainecoonghj.com', 'Accept': '*/*', 'Accept-Encoding': 'deflate, gzip', 'Authorization': 'Bearer ', 'Content-Type': 'application/x-www-form-urlencoded', 'ReleaseVersion': f'{release_version}', 'User-Agent': 'UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)', 'X-GA': 'v1 1', 'X-GA-SV': str(int(time.time())), 'X-Unity-Version': '2018.4.12f1'}
+    _login_base = str(login_url or 'https://loginbp.ppmainecoonghj.com').rstrip('/')
+    _login_host = _login_base.replace('https:// '', '').replace('http:// '', '').split('/')[0] or 'loginbp.ppmainecoonghj.com'
+    req_headers = {'Host': _login_host, 'Accept': '*/*', 'Accept-Encoding': 'deflate, gzip', 'Authorization': 'Bearer ', 'Content-Type': 'application/x-www-form-urlencoded', 'ReleaseVersion': f'{release_version}', 'User-Agent': 'UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)', 'X-GA': 'v1 1', 'X-GA-SV': str(int(time.time())), 'X-Unity-Version': '2018.4.12f1'}
     try:
         import aiohttp, ssl
         ssl_context = ssl.create_default_context()
@@ -1637,11 +1639,12 @@ def _check_majorlogin_ban(proto, raw_bytes: bytes=b'') -> bool:
 
 async def send_majorlogin(data, release_version, server_url):
     try:
-        url = f'{server_url}MajorLogin' if server_url.endswith('/') else f'{server_url}/MajorLogin'
+        _base = str(server_url or 'https://loginbp.ppmainecoonghj.com').rstrip('/')
+        url = f'{_base}/MajorLogin'
         hdrs = headers.copy()
         hdrs['ReleaseVersion'] = str(release_version)
         hdrs['X-GA-SV'] = str(int(time.time()))
-        hdrs['Host'] = 'loginbp.ppmainecoonghj.com'
+        hdrs['Host'] = _base.replace('https:// '', '').replace('http:// '', '').split('/')[0] or 'loginbp.ppmainecoonghj.com'
         r = await client.post(url, headers=hdrs, data=data)
         if r.status_code != 200:
             print_error(f'[MAJORLOGIN] HTTP {r.status_code}')
@@ -4432,6 +4435,8 @@ async def process_account_uid_pass(uid, password, region_hint=None):
             return None
         eff_region = mresp.region or region_hint or get_proto_field(None, 3, 'ID')
         eff_srv_url = _normalize_server_url(mresp.url, eff_region)
+        if str(eff_region).upper() == 'IND' and ('client.ind.freefiremobile.com' in str(eff_srv_url) or 'ppmainecoonghj.com' in str(eff_srv_url)):
+            eff_srv_url = 'https://clientbp.freefireind.in'
         gl = await send_getlogin(lpd_gl or lpd, eff_srv_url, mresp.token, rel)
         if gl is None:
             return None
