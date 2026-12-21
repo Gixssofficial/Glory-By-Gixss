@@ -36,9 +36,7 @@ except Exception:
 
 # ==================== CONFIG ====================
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.abspath(os.environ.get("DATA_DIR") or CURRENT_DIR)
-os.makedirs(DATA_DIR, exist_ok=True)
-ACCOUNTS_FILE = os.path.join(DATA_DIR, "accounts.json")
+ACCOUNTS_FILE = os.path.join(CURRENT_DIR, "accounts.json")
 
 
 class Config:
@@ -51,8 +49,8 @@ class Config:
 
     CLIENT_SECRET = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
     APP_ID = 100067
-    RELEASE_VER = "OB55"
-    GAME_VERSION = "1.134.21"
+    RELEASE_VER = "OB56"
+    GAME_VERSION = "1.135.4"
     GAME_VERSION_CODE = "2019121229"
     GA_SV = "1794926872"
     UNITY_VERSION = "2018.4.12f1"
@@ -113,18 +111,22 @@ USER_AGENTS = [
 ]
 
 FIELD_22 = bytes.fromhex(
-    "47475245010101006d020000b260ee08e1f86b4c57f9c70f86bba26ed5d1436bcf52e142db3249d905eded757764991ca31a8373cdd26eab"
-    "91b80f3f1f6f262f4f10b895d7b6937ddba30a27197453890e9da49373f736c679b8254e2f8e1623e91084a5fdd5374fe478ff99e010834553fddeb"
-    "0bec4018d142e49df9bb236675b67e852f92a43586f7a7d4d0d7a197a1d4da32714dab4d069ad53214e2c33b3877420a12459738c4c619cbd815fa8"
-    "78bbd104776bb3e1ac7818d5397b04a666ac57f682763ff2df31bc2f846ddc7904f3dce1bda0c4b01f9698e9166f98c84f92640abe3f6317834a42e"
-    "5c12573b46842c1a6ea8fe6ca9c006dca48a2087e1f983dfb5692771e4a0b15b337ad669b1d08b40862b176bace5331b49a767375b1a8469012aa70"
-    "a67b55fe71b72478201d0b3ac7269c064c960361e92ee7ba8a42cc6b582bf9b965fb388fa9172ad44c4b073ac23c02080a6bcd106b691ffdf4c7cf7"
-    "1e42f2063fcf196e9bddc5e85be1fe5048eb1b31b460efbb46d76195eef9904c4cba326f2e17ff51fec17dd965aa06dadd4ab07d6966e4a7c38e8af"
-    "d66dfde56c872bb87516a8f7313c797e4d80e5ad4a5f7afad95c1e0449254adae052e71a3fb98399f93ab30848e0d23252dd45e6fd41bc5fa7303df"
-    "b846a8fd713a0032a0b0ae96dfba1bbe41d20abd8099e2cb7fccc329d25bd153029139ef05d090a5093ea557693c0a8d491395b8a23ca844b3887dd"
-    "5dfc29ac06f4b9be87883a793211b973465e2644c4f5de02b8ab01571401203fc2740423826858cc6da0194c195d27aac4ec4b9d23d506c1501d064"
-    "40aca3fc180926d75d4a004d3dff21eb4ea1e8c86e6c9627248eff953e1d192d5c8efc006a7e512388ef2ebdb72ee3ad42d719f28e8f994e12ebf4c"
-    "79f2ffe3abd7408ccd2236a7b89b2606247a732c10c4"
+    "4747524501010100620200001052aa0d669c6a368f08338060d2ee0690053af84a41edcd3558556ec10f24f4"
+    "6c93ac64ca41a16732c46a2cb071246a79b8929032f9e1b6f4ef331bd53cabf29b09b97349a46e9863c0314e"
+    "1a0d80819fef8aabf03876b3d037db354a7ccb5c1bce96411fb3753f6f50e44c69c4ed617fa30efb8ffc0517"
+    "ff2f636739be1f304d999cfd6fd48bf69454199794c3dc88f55a4bdbd66534d5a061359cdfd1fb680cd37918"
+    "df9fdb3cf7d80067b0a3506c90063cf62b2ccec11e23913a2fd7c4ef091331967bb518a5ad1e551146b90821"
+    "be800883abadde39d6c80a5d798611466c748f075481806c5842ce45e6bd4e3368ec08fe2ec41ceb880cd862"
+    "49eb71693f79f0bccf9e590c3fae12519fe08c7a1905d0927690109e0df28574bb14847225db1a59230e6662"
+    "ed7730e15ff9a6c815cb41b420edeada735a4b03e181037c37c2c850257311df2f07b0a56e759372cbd0268e"
+    "3f13a292ee4373e38ab5096e0342a5e0d7fec6da2bbc265d74baadd2b24ee4f74862f82c21d6694bac53f8ce"
+    "80312a30068a6276a641c19b11d0305c6fe2f531ac7de578b29f543697f5c73663e6f23aa15277b6122dcd4d"
+    "4171e38f9ac0b173f39c58416a16c5c1f4a35acd065ce78f449cf538a249339e763272d458e4ed86c976591a"
+    "9c066b3a37111e44091eb6b5a795249f3e5145db022a6055f2cc675936391312f688f89627845df222a91156"
+    "555225be36f9714a0ba50246d0f003bda3c9c1292ab73b4f79635ddd023218eda93a302d79e023404c143965"
+    "44a930b98ed54771aca7fec10d095587685b473e81a9619764fad9256529dcd6e911f4f4629612287d4ee3ec"
+    "5389f6ec4ec020b0e2aac017232a9197be9e46239ce690fe5d4872b2e98e651510c971667f3aca8b59f3e9d5"
+    "0e43"
 )
 KEYSTREAM = bytes([0x30,0x30,0x30,0x32,0x30,0x31,0x37,0x30,0x30,0x30,0x30,0x30,0x32,0x30,0x31,0x37,0x30,0x30,0x30,0x30,0x30,0x32,0x30,0x31,0x37,0x30,0x30,0x30,0x30,0x30,0x32,0x30])
 
@@ -235,7 +237,7 @@ def create_proto(fields: Dict[Any, Any]) -> bytes:
     return bytes(buf)
 
 _FIELD_102_BYTES = create_proto({8: 3602980918476556118})
-DEVICES_FILE = os.path.join(DATA_DIR, "devices.json")
+DEVICES_FILE = os.path.join(CURRENT_DIR, "devices.json")
 _FILE_LOCK = threading.Lock()
 
 def _save_device_entry(uid_key: str, device_id: str, client_ip: str, dev_tuple: Optional[Tuple[str, str, str, str]] = None) -> None:
@@ -282,7 +284,7 @@ def fetch_version_config(region: str = "BD", session: Optional[requests.Session]
     if reg in _VERSION_CONFIG_CACHE:
         return _VERSION_CONFIG_CACHE[reg]
 
-    app_version = "2.133.1" if reg == "IND" else "1.134.1"
+    app_version = "2.134.1" if reg == "IND" else "1.135.1"
     s = session or requests.Session()
     _ps_pkg = "com.dts.freefiremax" if reg == "IND" else "com.dts.freefireth"
     try:
@@ -302,14 +304,14 @@ def fetch_version_config(region: str = "BD", session: Optional[requests.Session]
         f"&lang={lang}&device=android&channel=android&appstore=googleplay"
         f"&region={reg}&whitelist_version=1.3.0&whitelist_sp_version=1.0.0"
     )
-    res = ("OB55", "1.134.21", "https://loginbp.ppmainecoonghj.com/", "https://ffmconnect.ppmainecoonghj.com", app_version)
+    res = ("OB56", "1.135.4", "https://loginbp.ppmainecoonghj.com/", "https://ffmconnect.ppmainecoonghj.com", app_version)
     try:
         r = s.get(url, timeout=5, verify=False)
         if r.status_code == 200:
             j = r.json()
             server_url = j.get("server_url") or "https://loginbp.ppmainecoonghj.com/"
             remote_version = j.get("remote_version") or "1.134.21"
-            latest_release = j.get("latest_release_version") or "OB55"
+            latest_release = j.get("latest_release_version") or "OB56"
             gops = [u.strip() for u in j.get("gop_url", "").split(";") if u.strip()]
             gop_1 = gops[0] if gops else "https://ffmconnect.ppmainecoonghj.com"
             if j.get("vercfg_sign"):
@@ -752,7 +754,7 @@ class AccountGenerator:
     ) -> Optional[Dict[str, Any]]:
         """
         Creates one Free Fire Guest account.
-        Defaults to Active mode (active_mode=True) for full OB55 in-game initialization.
+        Defaults to Active mode (active_mode=True) for full OB56 in-game initialization.
         """
         api = GarenaClient(session)
 

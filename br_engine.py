@@ -43,87 +43,6 @@ from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad
 from protobuf_decoder.protobuf_decoder import Parser
 
-def decode_protobuf_dict(data: bytes) -> dict:
-    """Minimal raw protobuf decoder fallback: field number -> {type, data}."""
-    result = {}
-    offset = 0
-    n = len(data)
-    while offset < n:
-        tag = 0
-        shift = 0
-        while offset < n:
-            b = data[offset]
-            offset += 1
-            tag |= (b & 0x7F) << shift
-            if not (b & 0x80):
-                break
-            shift += 7
-            if shift > 63:
-                return result
-        wire = tag & 0x07
-        field = str(tag >> 3)
-        if wire == 0:
-            val = 0
-            shift = 0
-            while offset < n:
-                b = data[offset]
-                offset += 1
-                val |= (b & 0x7F) << shift
-                if not (b & 0x80):
-                    break
-                shift += 7
-                if shift > 63:
-                    return result
-            result[field] = {"type": "int", "data": val}
-        elif wire == 2:
-            ln = 0
-            shift = 0
-            while offset < n:
-                b = data[offset]
-                offset += 1
-                ln |= (b & 0x7F) << shift
-                if not (b & 0x80):
-                    break
-                shift += 7
-                if shift > 63:
-                    return result
-            if offset + ln > n:
-                return result
-            raw = data[offset:offset + ln]
-            offset += ln
-            try:
-                result[field] = {"type": "str", "data": raw.decode("utf-8")}
-            except Exception:
-                result[field] = {"type": "bytes", "data": raw}
-        elif wire == 5:
-            offset += 4
-        elif wire == 1:
-            offset += 8
-        else:
-            return result
-    return result
-
-
-def decode_protobuf_2(data: bytes) -> dict:
-    try:
-        parsed = Parser(strict=False).parse(data)
-        out = {}
-        for f in parsed:
-            field = getattr(f, "field", None)
-            if field is None:
-                field = getattr(f, "id", None)
-            val = getattr(f, "data", None)
-            if hasattr(val, "to_dict"):
-                try:
-                    val = val.to_dict()
-                except Exception:
-                    pass
-            out[str(field)] = {"data": val}
-        return out
-    except Exception:
-        return {}
-
-
 from message_ids import MESSAGE_ID_TO_NAME
 
 # GIXSS protobuf modules
@@ -194,14 +113,12 @@ REGION_LANG = {'ME': 'ar', 'IND': 'hi', 'ID': 'id', 'VN': 'vi', 'TH': 'th', 'BD'
 WEB_HOST = '0.0.0.0'
 WEB_PORT = 20333
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.abspath(os.environ.get('DATA_DIR') or CURRENT_DIR)
-os.makedirs(DATA_DIR, exist_ok=True)
-ACCOUNTS_FILE = os.path.join(DATA_DIR, 'accounts.json')
-TOKEN_CACHE_FILE = os.path.join(DATA_DIR, 'token_cache.json')
-DEVICES_FILE = os.path.join(DATA_DIR, 'devices.json')
-CLAN_STATE_FILE = os.path.join(DATA_DIR, 'clan_state.json')
-GLORY_FILE = os.path.join(DATA_DIR, 'glory.json')
-TEAMS_DIR = os.path.join(DATA_DIR, 'teams')
+ACCOUNTS_FILE = os.path.join(CURRENT_DIR, 'accounts.json')
+TOKEN_CACHE_FILE = os.path.join(CURRENT_DIR, 'token_cache.json')
+DEVICES_FILE = os.path.join(CURRENT_DIR, 'devices.json')
+CLAN_STATE_FILE = os.path.join(CURRENT_DIR, 'clan_state.json')
+GLORY_FILE = os.path.join(CURRENT_DIR, 'glory.json')
+TEAMS_DIR = os.path.join(CURRENT_DIR, 'teams')
 TOKEN_CACHE_TTL = 21600
 START_MATCH_INTERVAL = 0.12
 NEW_MATCH_DELAY = 0.015
