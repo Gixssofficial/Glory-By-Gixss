@@ -270,11 +270,21 @@ def apply_engine_preset(preset: str = 'turbo', custom_max: Optional[int] = None)
 # Glory Milestone & Continuous Stacking Boost Config
 GLORY_MILESTONE_TARGET = int(os.environ.get('GLORY_MILESTONE_TARGET', '250') or 250)
 GLORY_MILESTONE_MAX = int(os.environ.get('GLORY_MILESTONE_MAX', '330') or 330)
+GLORY_PER_MATCH_CAP = int(os.environ.get('GLORY_PER_MATCH_CAP', '100') or 100)  # Max glory per bot per match
+_glory_per_bot_tracker: Dict[str, int] = {}
 GLORY_CONTINUOUS_BOOST = os.environ.get('GLORY_CONTINUOUS_BOOST', '1').strip().lower() not in ('0', 'false', 'off', 'no')
 _GLORY_SESSION_MATCHES_FOUND = 0
 _GLORY_MILESTONE_UNLOCKED = False
 _GLORY_BONUS_AWARDED = 0
 _GLORY_MILESTONE_LOCK = asyncio.Lock()
+
+def reset_glory_tracker(uid: str = None):
+    """Reset glory tracker for a bot or all bots."""
+    global _glory_per_bot_tracker
+    if uid:
+        _glory_per_bot_tracker.pop(str(uid), None)
+    else:
+        _glory_per_bot_tracker.clear()
 
 def get_glory_boost_status() -> dict:
     return {
