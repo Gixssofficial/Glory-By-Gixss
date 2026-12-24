@@ -757,8 +757,8 @@ input, select, textarea {
                     <div class="field"><label>Search Timeout (sec)</label><input id="eng-search" type="number" min="12" max="180" value="32"></div>
                     <div class="field"><label>Start Resend Cooldown (sec)</label><input id="eng-resend" type="number" step="0.5" min="2" max="30" value="7"></div>
                     <div class="field"><label>Token Cache TTL (sec)</label><input id="eng-ttl" type="number" min="300" max="43200" value="21600"></div>
-                    <div class="field"><label>Glory Wave Target (e.g. 250)</label><input id="eng-mtarget" type="number" min="10" max="100" value="50"></div>
-                    <div class="field"><label>Glory Wave Max (e.g. 330)</label><input id="eng-mmax" type="number" min="10" max="100" value="80"></div>
+                    <div class="field"><label>Glory Wave Target (e.g. 250)</label><input id="eng-mtarget" type="number" min="10" max="50000" value="25000"></div>
+                    <div class="field"><label>Glory Wave Max (e.g. 330)</label><input id="eng-mmax" type="number" min="10" max="50000" value="50000"></div>
                     <div class="field"><label>Continuous Match + Glory Loop</label>
                         <select id="eng-cont" style="height:43px;padding:0 12px;border-radius:11px;border:1px solid var(--line2);width:100%">
                             <option value="1" selected>ON — Keep Starting While Counting Glory</option>
@@ -1041,7 +1041,7 @@ async function loadEngineSettings(){
 async function applyAdminPreset(preset){
     const msg = document.getElementById("eng-msg");
     try{
-        const extra = (preset === "ultra") ? {milestone_target: 50, milestone_max: 80, continuous_boost: true} : {};
+        const extra = (preset === "ultra") ? {milestone_target: 25000, milestone_max: 50000, continuous_boost: true} : {};
         const r = await fetch("/api/admin/settings", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(Object.assign({preset}, extra))});
         const d = await r.json();
         if(d.ok){
@@ -1062,8 +1062,8 @@ async function saveEngineSettings(){
         match_search_timeout: parseFloat(document.getElementById("eng-search").value || "22"),
         start_resend_interval: parseFloat(document.getElementById("eng-resend").value || "4.5"),
         token_cache_ttl: parseInt(document.getElementById("eng-ttl").value || "21600", 10),
-        milestone_target: parseInt(document.getElementById("eng-mtarget")?.value || "50", 10),
-        milestone_max: parseInt(document.getElementById("eng-mmax")?.value || "80", 10),
+        milestone_target: parseInt(document.getElementById("eng-mtarget")?.value || "25000", 10),
+        milestone_max: parseInt(document.getElementById("eng-mmax")?.value || "50000", 10),
         continuous_boost: (document.getElementById("eng-cont")?.value || "1") === "1",
     };
     const msg = document.getElementById("eng-msg");
