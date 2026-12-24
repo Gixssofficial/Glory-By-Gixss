@@ -1602,26 +1602,36 @@ def _get_region_login_url(region: str) -> str:
     return REGION_LOGIN_URLS.get(reg, "https://loginbp.ppmainecoonghj.com")
 
 async def _get_version_config_cached(region: str = "BD") -> Tuple[str, str, str]:
-    """Get version config for a specific region."""
+    """Get version config for a specific region with URL validation."""
     global _VER_CACHE, _VER_CACHE_TIME
     reg = str(region or "BD").upper()
-    
+
     # Check region-specific cache first
     if reg in _VER_CACHE_BY_REGION:
         cached_time = _VER_CACHE_TIME_BY_REGION.get(reg, 0)
         if (time.time() - cached_time) < 7200.0:
             return _VER_CACHE_BY_REGION[reg]
-    
+
     # Also check global cache for backward compatibility
     if _VER_CACHE and (time.time() - _VER_CACHE_TIME) < 7200.0:
         return _VER_CACHE
-    
+
+    # Known good login URLs per region
+    known_good_urls = {
+        "BD": "https://loginbp.ppmainecoonghj.com",
+        "IND": "https://loginbp.freefireind.in",
+        "BR": "https://login.us.freefiremobile.com",
+        "US": "https://login.us.freefiremobile.com",
+        "NA": "https://login.us.freefiremobile.com",
+        "SAC": "https://login.us.freefiremobile.com",
+    }
+
     try:
         cli = _get_app_http_client()
         # Use region-specific app version
         _app_ver = "2.135.1" if reg == "IND" else "1.135.4"
         _ps_pkg = "com.dts.freefiremax" if reg == "IND" else "com.dts.freefireth"
-        
+
         try:
             _ps = await cli.get(
                 f"https://play.google.com/store/apps/details?id={_ps_pkg}&hl=en&gl=US",
@@ -1636,10 +1646,10 @@ async def _get_version_config_cached(region: str = "BD") -> Tuple[str, str, str]
                         _app_ver = _best
         except Exception:
             pass
-        
+
         # Use region-specific language
         _lang = REGION_LANG.get(reg, "en")
-        
+
         # Use region-specific version check URL
         r = await cli.get(
             "https://version.ggwhitehawk.com/live/ver.php"
@@ -1650,23 +1660,42 @@ async def _get_version_config_cached(region: str = "BD") -> Tuple[str, str, str]
             d = r.json()
             rel = d.get("latest_release_version") or "OB56"
             cv = d.get("remote_version") or "1.135.4"
-            # Use region-specific login URL as fallback
-            su = d.get("server_url") or _get_region_login_url(reg)
+
+            # Get server_url from API
+            api_server_url = d.get("server_url", "")
+
+            # Validate the URL - if it looks wrong, use known good URL
+            su = api_server_url.strip().rstrip("/") if api_server_url else ""
+
+            # Check if URL is valid (should contain login or be a known domain)
+            is_valid = False
+            if su:
+                # Check against known patterns
+                valid_patterns = ["login", "freefire", "garena", "ppmainecoonghj"]
+                is_valid = any(p in su.lower() for p in valid_patterns)
+
+            # If not valid or empty, use known good URL for region
+            if not is_valid:
+                su = known_good_urls.get(reg, "https://loginbp.ppmainecoonghj.com")
+                bot_state.log(f"[VersionConfig] Using fallback URL for {reg}: {su}", "info")
+
             result = (rel, cv, su)
-            
+
             # Cache per region
             _VER_CACHE_BY_REGION[reg] = result
             _VER_CACHE_TIME_BY_REGION[reg] = time.time()
-            
+
             # Also update global cache
             _VER_CACHE = result
             _VER_CACHE_TIME = time.time()
             return result
-    except Exception:
+    except Exception as e:
+        bot_state.log(f"[VersionConfig] Error for {reg}: {e}", "error")
         pass
-    
+
     # Return region-specific fallback
-    fallback = ("OB56", "1.135.4", _get_region_login_url(reg))
+    fallback_url = known_good_urls.get(reg, "https://loginbp.ppmainecoonghj.com")
+    fallback = ("OB56", "1.135.4", fallback_url)
     _VER_CACHE_BY_REGION[reg] = fallback
     _VER_CACHE_TIME_BY_REGION[reg] = time.time()
     return fallback
@@ -1715,69 +1744,127 @@ async def get_payload(access_token: str, open_id: str, platform: Any, version: s
     )
 
 
-async def gl_major_login(payload: bytes, login_url: str, release_version: str) -> Optional[Any]:
-    _login_base = str(login_url or "https://loginbp.ppmainecoonghj.com").rstrip("/")
-    url = f"{_login_base}/MajorLogin"
-    _login_host = _login_base.replace("https://","").replace("http://","").split("/")[0] or "loginbp.ppmainecoonghj.com"
-    hdrs = {
-        "Host": _login_host,
-        "Accept": "*/*",
-        "Accept-Encoding": "deflate, gzip",
-        "Authorization": "Bearer ",
-        "Content-Type": "application/x-www-form-urlencoded",
-        "ReleaseVersion": release_version,
-        "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
-        "X-GA": "v1 1",
-        "X-GA-SV": str(int(time.time())),
-        "X-Unity-Version": "2018.4.12f1",
-    }
+async def gl_major_login(payload: bytes, login_url: str, release_version: str, region: str = "BD") -> Optional[Any]:
+    """MajorLogin with retry logic and fallback URLs for HTTP 500 errors."""
+    # List of login URLs to try in order
+    login_urls_to_try = []
+
+    # 1. Add the provided login_url first
+    if login_url:
+        login_urls_to_try.append(str(login_url).rstrip("/"))
+
+    # 2. Add region-specific fallback
+    region_fallback = _get_region_login_url(region)
+    if region_fallback not in login_urls_to_try:
+        login_urls_to_try.append(region_fallback)
+
+    # 3. Add global fallback
+    global_fallback = "https://loginbp.ppmainecoonghj.com"
+    if global_fallback not in login_urls_to_try:
+        login_urls_to_try.append(global_fallback)
+
+    # 4. Add IND fallback if region is IND
+    if str(region).upper() == "IND":
+        ind_fallback = "https://loginbp.freefireind.in"
+        if ind_fallback not in login_urls_to_try:
+            login_urls_to_try.append(ind_fallback)
+
     _BAN_STATUS = {2, 3, 8, 9, 10, 14, 15}
     _BAN_WORDS = ("protection bypass", "ban", "suspend", "frozen", "freeze", "terminated", "block", "disabled", "restricted")
-    try:
-        ssl_ctx = ssl.create_default_context()
-        ssl_ctx.check_hostname = False
-        ssl_ctx.verify_mode = ssl.CERT_NONE
-        conn = aiohttp.TCPConnector(family=socket.AF_INET, ssl=ssl_ctx)
-        async with aiohttp.ClientSession(connector=conn, timeout=aiohttp.ClientTimeout(total=12)) as s:
-            async with s.post(url, headers=hdrs, data=payload) as r:
-                if r.status != 200:
-                    return None
-                resp_bytes = await r.read()
-                low_raw = resp_bytes.decode("latin1", errors="ignore").lower()
-                if any(w in low_raw for w in ("protection bypass", "suspended", "account banned")):
-                    return "BANNED"
-                best = None
-                best_score = -1
-                best_off = 0
-                for off in [0, 64, 48, 32, 80, 16, 128, 8, 96, 60, 56, 40, 24, 20]:
-                    if off >= len(resp_bytes):
+
+    last_error = None
+
+    for attempt, _login_base in enumerate(login_urls_to_try):
+        url = f"{_login_base}/MajorLogin"
+        _login_host = _login_base.replace("https://","").replace("http://","").split("/")[0] or "loginbp.ppmainecoonghj.com"
+
+        hdrs = {
+            "Host": _login_host,
+            "Accept": "*/*",
+            "Accept-Encoding": "deflate, gzip",
+            "Authorization": "Bearer ",
+            "Content-Type": "application/x-www-form-urlencoded",
+            "ReleaseVersion": release_version,
+            "User-Agent": "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)",
+            "X-GA": "v1 1",
+            "X-GA-SV": str(int(time.time())),
+            "X-Unity-Version": "2018.4.12f1",
+        }
+
+        try:
+            ssl_ctx = ssl.create_default_context()
+            ssl_ctx.check_hostname = False
+            ssl_ctx.verify_mode = ssl.CERT_NONE
+            conn = aiohttp.TCPConnector(family=socket.AF_INET, ssl=ssl_ctx)
+
+            async with aiohttp.ClientSession(connector=conn, timeout=aiohttp.ClientTimeout(total=15)) as s:
+                async with s.post(url, headers=hdrs, data=payload) as r:
+                    # Handle HTTP 500 with retry on different URL
+                    if r.status == 500:
+                        last_error = f"HTTP 500 from {_login_base}"
+                        bot_state.log(f"[MajorLogin] HTTP 500 from {_login_base}, trying next URL...", "warning")
                         continue
-                    cb = resp_bytes[off:]
-                    cand = decode_protobuf_dict(cb)
-                    if not cand:
+
+                    if r.status == 403:
+                        return "BANNED"
+
+                    if r.status != 200:
+                        last_error = f"HTTP {r.status} from {_login_base}"
                         continue
-                    keys = set(cand.keys())
-                    has_jwt = ("8" in keys) or (8 in keys)
-                    has_url = ("10" in keys) or (10 in keys)
-                    if not has_jwt:
-                        st = cand.get("2", {}).get("data") if isinstance(cand.get("2"), dict) else cand.get("2")
-                        msg = cand.get("5", {}).get("data") if isinstance(cand.get("5"), dict) else cand.get("5")
-                        if st in _BAN_STATUS or (msg and any(w in str(msg).lower() for w in _BAN_WORDS)):
-                            return "BANNED"
-                    score = len(cand) + (100 if has_jwt else 0) + (50 if has_url else 0)
-                    if score > best_score:
-                        best = cand
-                        best_score = score
-                        best_off = off
-                    if has_jwt and has_url:
-                        break
-                if best:
-                    ak, iv = _extract_raw_key_iv(resp_bytes, best_off)
-                    best["__AES_AK__"] = ak
-                    best["__IV_I__"] = iv
-                return best
-    except Exception:
-        return None
+
+                    resp_bytes = await r.read()
+                    low_raw = resp_bytes.decode("latin1", errors="ignore").lower()
+
+                    if any(w in low_raw for w in ("protection bypass", "suspended", "account banned")):
+                        return "BANNED"
+
+                    best = None
+                    best_score = -1
+                    best_off = 0
+
+                    for off in [0, 64, 48, 32, 80, 16, 128, 8, 96, 60, 56, 40, 24, 20]:
+                        if off >= len(resp_bytes):
+                            continue
+                        cb = resp_bytes[off:]
+                        cand = decode_protobuf_dict(cb)
+                        if not cand:
+                            continue
+                        keys = set(cand.keys())
+                        has_jwt = ("8" in keys) or (8 in keys)
+                        has_url = ("10" in keys) or (10 in keys)
+
+                        if not has_jwt:
+                            st = cand.get("2", {}).get("data") if isinstance(cand.get("2"), dict) else cand.get("2")
+                            msg = cand.get("5", {}).get("data") if isinstance(cand.get("5"), dict) else cand.get("5")
+                            if st in _BAN_STATUS or (msg and any(w in str(msg).lower() for w in _BAN_WORDS)):
+                                return "BANNED"
+
+                        score = len(cand) + (100 if has_jwt else 0) + (50 if has_url else 0)
+                        if score > best_score:
+                            best = cand
+                            best_score = score
+                            best_off = off
+                        if has_jwt and has_url:
+                            break
+
+                    if best:
+                        ak, iv = _extract_raw_key_iv(resp_bytes, best_off)
+                        best["__AES_AK__"] = ak
+                        best["__IV_I__"] = iv
+                        return best
+
+        except asyncio.TimeoutError:
+            last_error = f"Timeout from {_login_base}"
+            bot_state.log(f"[MajorLogin] Timeout from {_login_base}", "warning")
+            continue
+        except Exception as e:
+            last_error = f"{type(e).__name__}: {e} from {_login_base}"
+            bot_state.log(f"[MajorLogin] Error from {_login_base}: {e}", "error")
+            continue
+
+    # All URLs failed
+    bot_state.log(f"[MajorLogin] All login URLs failed. Last error: {last_error}", "error")
+    return None
 
 
 async def gl_get_login_data(payload: bytes, jwt_token: str, server_url: str, release_version: str) -> Optional[dict]:
@@ -1921,7 +2008,7 @@ async def process_account_uid_pass(uid: str, password: str, region_override: Opt
                 access_token, open_id, platform, app_version, region=region,
                 client_ip=dev.get("client_ip"), device_id=dev.get("unique_device_id")
             )
-            res_json = await gl_major_login(major_payload, login_url, release_v)
+            res_json = await gl_major_login(major_payload, login_url, release_v, region)
             if res_json == "BANNED":
                 return "BANNED"
             if not res_json:
@@ -3923,8 +4010,8 @@ async def api_admin_settings(request):
         "start_resend_interval": float(getattr(br_engine, "START_RESEND_INTERVAL", 4.5)),
         "token_cache_ttl": int(br_engine.TOKEN_CACHE_TTL),
         "live_udp_games": int(getattr(br_engine, "_LIVE_UDP_GAMES", 0)),
-        "milestone_target": int(getattr(br_engine, "GLORY_MILESTONE_TARGET", 250)),
-        "milestone_max": int(getattr(br_engine, "GLORY_MILESTONE_MAX", 330)),
+        "milestone_target": int(getattr(br_engine, "GLORY_MILESTONE_TARGET", 25000)),
+        "milestone_max": int(getattr(br_engine, "GLORY_MILESTONE_MAX", 50000)),
         "continuous_boost": bool(getattr(br_engine, "GLORY_CONTINUOUS_BOOST", True)),
         "matches_found_session": int(getattr(br_engine, "_GLORY_SESSION_MATCHES_FOUND", 0)),
     })

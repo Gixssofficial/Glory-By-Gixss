@@ -268,9 +268,9 @@ def apply_engine_preset(preset: str = 'turbo', custom_max: Optional[int] = None)
     }
 
 # Glory Milestone & Continuous Stacking Boost Config
-GLORY_MILESTONE_TARGET = int(os.environ.get('GLORY_MILESTONE_TARGET', '250') or 250)
-GLORY_MILESTONE_MAX = int(os.environ.get('GLORY_MILESTONE_MAX', '330') or 330)
-GLORY_PER_MATCH_CAP = int(os.environ.get('GLORY_PER_MATCH_CAP', '100') or 100)  # Max glory per bot per match
+GLORY_MILESTONE_TARGET = int(os.environ.get('GLORY_MILESTONE_TARGET', '25000') or 25000)
+GLORY_MILESTONE_MAX = int(os.environ.get('GLORY_MILESTONE_MAX', '50000') or 50000)
+GLORY_PER_MATCH_CAP = int(os.environ.get('GLORY_PER_MATCH_CAP', '50000') or 50000)  # Max glory per bot per match
 _glory_per_bot_tracker: Dict[str, int] = {}
 GLORY_CONTINUOUS_BOOST = os.environ.get('GLORY_CONTINUOUS_BOOST', '1').strip().lower() not in ('0', 'false', 'off', 'no')
 _GLORY_SESSION_MATCHES_FOUND = 0
@@ -299,9 +299,9 @@ def get_glory_boost_status() -> dict:
 def set_glory_boost_config(milestone_target: Optional[int] = None, milestone_max: Optional[int] = None, continuous_boost: Optional[bool] = None) -> dict:
     global GLORY_MILESTONE_TARGET, GLORY_MILESTONE_MAX, GLORY_CONTINUOUS_BOOST
     if milestone_target is not None:
-        GLORY_MILESTONE_TARGET = max(10, min(1000, int(milestone_target)))
+        GLORY_MILESTONE_TARGET = max(10, min(50000, int(milestone_target)))
     if milestone_max is not None:
-        GLORY_MILESTONE_MAX = max(GLORY_MILESTONE_TARGET, min(1000, int(milestone_max)))
+        GLORY_MILESTONE_MAX = max(GLORY_MILESTONE_TARGET, min(50000, int(milestone_max)))
     if continuous_boost is not None:
         GLORY_CONTINUOUS_BOOST = bool(continuous_boost)
     return get_glory_boost_status()
